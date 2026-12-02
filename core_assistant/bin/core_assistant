@@ -1,0 +1,37 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# 岩芯描述助手（野外离线版：模型由本地假应答程序代替）。
+#
+# 用法：
+#   ruby bin/core_assistant ZK1          # 交互录入，钻孔号 ZK1
+#   每行输入：孔深 口述原文
+#   例如：12.5 绿色为主带灰色，中粒结构，块状构造，石英60%，长石30%，云母10%
+#   输入空行退出。
+
+require_relative "../lib/model_client"
+require_relative "../lib/assistant"
+
+hole_id = ARGV[0] || "ZK1"
+assistant = Assistant.new(model_client: FakeModelClient.new)
+
+puts "岩芯描述助手（离线模式，本地假应答）钻孔：#{hole_id}"
+puts "格式：孔深 口述原文；空行退出。"
+
+loop do
+  print "> "
+  line = $stdin.gets
+  break unless line
+
+  line = line.chomp
+  break if line.empty?
+
+  depth_str, dictation = line.split(/\s+/, 2)
+  unless depth_str && dictation && depth_str =~ /\A\d+(\.\d+)?\z/
+    puts "输入格式不对，应为：孔深 口述原文"
+    next
+  end
+
+  puts assistant.describe_layer(hole_id: hole_id, depth: depth_str.to_f, dictation: dictation)
+  puts
+end
